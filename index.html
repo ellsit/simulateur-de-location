@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Location d'appartements dans l'Ouest parisien, simulateur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E9EDEF; --surface:#F7F9F9; --ink:#1F2B37; --muted:#52606C;
+  --accent:#2B6E5C; --accent-ink:#FFFFFF; --accent-soft:#CFE3DB;
+  --warn:#B8402F; --warn-soft:#F2D6D0; --bar:#C5CED5; --line:#C2CCD3;
+  --sans:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131B22; --surface:#1B252E; --ink:#E7ECEF; --muted:#9DAAB5;
+    --accent:#5FB89C; --accent-ink:#0E1A16; --accent-soft:#21423A;
+    --warn:#E5806F; --warn-soft:#472724; --bar:#34424E; --line:#2E3B46;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131B22; --surface:#1B252E; --ink:#E7ECEF; --muted:#9DAAB5;
+  --accent:#5FB89C; --accent-ink:#0E1A16; --accent-soft:#21423A;
+  --warn:#E5806F; --warn-soft:#472724; --bar:#34424E; --line:#2E3B46;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);font-size:1.125rem;line-height:1.6}
+h1,h2,h3{font-family:var(--sans);margin:0;letter-spacing:-.02em}
+h1{font-size:clamp(2.4rem,7vw,4.4rem);line-height:1.02;font-weight:800;max-width:14em}
+h2{font-size:clamp(1.7rem,3.8vw,2.5rem);line-height:1.1;font-weight:800}
+h3{font-size:1.15rem;line-height:1.25;font-weight:700}
+p{margin:0}
+.wrap{max-width:1040px;margin-inline:auto;padding-inline:20px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+.hero{padding-block:clamp(44px,8vw,96px) clamp(24px,4vw,40px)}
+.lede{margin-top:20px;max-width:34rem;font-size:clamp(1.12rem,2vw,1.3rem);line-height:1.5;color:var(--muted)}
+
+/* Simulateur */
+.sim{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3.4vw,40px)}
+.sim .intro{margin-top:10px;color:var(--muted);max-width:36rem}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px 40px;margin-top:28px}
+.ctl{display:grid;gap:8px;align-content:start}
+.ctl .lab{font:600 .98rem/1.3 var(--sans)}
+.ctl .val{display:flex;align-items:baseline;gap:8px}
+.ctl output{font:800 clamp(1.6rem,4vw,2rem)/1 var(--sans);letter-spacing:-.02em}
+.ctl .hint{font-size:.9rem;line-height:1.4;color:var(--muted)}
+.num{width:7.5em;font:600 1rem/1 var(--sans);color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--accent)}
+
+.rows{margin-top:32px;display:grid;gap:0;border-top:1px solid var(--line)}
+.row{padding:20px 0;border-bottom:1px solid var(--line);display:grid;gap:10px}
+.row-top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+.row-top h3 span{display:block;font:500 .95rem/1.4 var(--sans);color:var(--muted);letter-spacing:0;margin-top:2px}
+.amt{font:800 clamp(1.6rem,4.4vw,2.2rem)/1 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row.self .amt{color:var(--warn)}
+.row.me .amt{color:var(--accent)}
+.bar{height:14px;border-radius:7px;background:var(--bg);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:7px;transition:width .35s ease}
+.row.self .bar i{background:repeating-linear-gradient(135deg,var(--warn) 0 8px,color-mix(in srgb,var(--warn) 70%,transparent) 8px 16px)}
+.row.me .bar i{background:var(--accent)}
+
+.verdict{margin-top:24px;padding:22px 24px;border-radius:14px;background:var(--accent-soft);display:grid;gap:6px}
+.verdict.neg{background:var(--bg);border:1.5px solid var(--line)}
+.verdict .big{font:800 clamp(1.6rem,4.6vw,2.4rem)/1.1 var(--sans);letter-spacing:-.02em}
+.verdict .sub{color:var(--ink);opacity:.85}
+.note{margin-top:14px;font-size:.92rem;color:var(--muted);line-height:1.45}
+.reset{margin-left:auto;font:600 .88rem/1 var(--sans);padding:0 16px;min-height:40px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.reset:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.reset:disabled{opacity:.4;cursor:default}
+.gauge-wrap{margin-top:28px}
+.gauge-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;font:600 1rem/1.3 var(--sans);margin-bottom:12px}
+.gauge-head span:last-child{font-weight:800;color:var(--warn);font-variant-numeric:tabular-nums}
+.gauge{position:relative;height:36px;border-radius:18px;background:var(--bg)}
+.gauge i{position:absolute;top:0;bottom:0;transition:left .3s ease,width .3s ease}
+.g-loss{left:0;width:0;border-radius:18px;background:var(--bar)}
+.g-gain{width:0;border-radius:0 18px 18px 0;background:var(--accent);display:flex;align-items:center;justify-content:flex-end;padding-right:12px;overflow:hidden}
+.g-gain b{font:800 .98rem/1 var(--sans);color:var(--accent-ink);white-space:nowrap}
+.g-mark{position:absolute;top:-9px;bottom:-9px;width:0;border-left:3px solid var(--ink);transition:left .3s ease}
+.g-mark em{position:absolute;top:calc(100% + 6px);left:0;font:700 .86rem/1.2 var(--sans);font-style:normal;white-space:nowrap}
+.g-axis{display:flex;justify-content:space-between;margin-top:36px;font:500 .82rem/1 var(--sans);color:var(--muted)}
+.g-legend{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font:500 .9rem/1.3 var(--sans);color:var(--muted)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:8px;vertical-align:-2px}
+.sw-fee{background:var(--bar)}
+.sw-gain{background:var(--accent)}
+@media (prefers-reduced-motion: reduce){.gauge i,.g-mark{transition:none}}
+
+/* Sections */
+.sec{padding-block:clamp(48px,8vw,88px)}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,64px)}
+@media (max-width:800px){.split{grid-template-columns:minmax(0,1fr)}}
+.sec .lead{margin-top:12px;color:var(--muted);max-width:30rem}
+
+.tiers{display:grid;border-top:1px solid var(--line)}
+.tier{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 14px;border-bottom:1px solid var(--line);border-radius:10px;transition:background .25s}
+.tier .rg{font:500 1.02rem/1.3 var(--sans);color:var(--muted)}
+.tier .fee{font:800 1.8rem/1 var(--sans);letter-spacing:-.02em}
+.tier[aria-current="true"]{background:var(--accent-soft)}
+.tier[aria-current="true"] .rg{color:var(--ink)}
+.tier .tag{font:700 .8rem/1 var(--sans);color:var(--accent);margin-left:8px;opacity:0}
+.tier[aria-current="true"] .tag{opacity:1}
+
+.svc{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 40px}
+.svc li{padding:20px 0;border-top:1px solid var(--line)}
+.svc p{margin-top:6px;color:var(--muted);font-size:1.02rem;line-height:1.5}
+
+.quote{font:800 clamp(1.8rem,5vw,3rem)/1.05 var(--sans);letter-spacing:-.03em;max-width:16em}
+.quote em{font-style:normal;color:var(--accent)}
+
+.closing{border-top:1px solid var(--line);padding-block:clamp(44px,7vw,80px) clamp(56px,9vw,110px)}
+.closing p{margin-top:14px;max-width:34rem;color:var(--muted)}
+.closing .fine{font-size:.94rem}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<header class="wrap hero">
+  <h1>Louez sans perdre un seul jour de loyer.</h1>
+  <p class="lede">Vous me confiez les clés, je m'occupe de toute la mise en location de votre appartement dans l'Ouest parisien. Vous gardez la gestion, je prends la partie pénible.</p>
+</header>
+
+<section class="wrap" aria-labelledby="t-sim">
+  <div class="sim">
+    <h2 id="t-sim">Combien vous coûte la vacance&nbsp;?</h2>
+    <p class="intro">Indiquez votre loyer et le nombre de jours où l'appartement reste vide quand vous le relouez vous-même. Comparez avec ce que vous payez avec moi.</p>
+
+    <div class="controls">
+      <div class="ctl">
+        <label class="lab" for="rentR">Votre loyer mensuel</label>
+        <div class="val"><output id="rentV" for="rentR"></output></div>
+        <input type="range" id="rentR" min="500" max="4000" step="10" value="1200">
+        <label class="hint" for="rentN">Ou saisissez le montant exact
+          <input class="num" type="number" id="rentN" min="100" max="20000" step="10" value="1200" inputmode="numeric">
+        </label>
+      </div>
+      <div class="ctl">
+        <label class="lab" for="days">Jours de carence quand vous le relouez vous-même</label>
+        <div class="val"><output id="daysV" for="days"></output><button type="button" class="reset" id="daysReset">Par défaut</button></div>
+        <input type="range" id="days" min="0" max="60" step="1" value="24">
+        <span class="hint">24 jours, la durée médiane de relocation entre deux baux mesurée par <a href="https://clameur.fr/wp-content/uploads/2026/04/Dossier-presse-CLAMEUR-28-04-2026.pdf" target="_blank" rel="noopener" style="color:var(--accent)">Clameur (avril 2026)</a>.</span>
+      </div>
+    </div>
+
+    <div class="rows">
+      <div class="row self">
+        <div class="row-top">
+          <h3>Vous relouez vous-même<span id="selfDetail"></span></h3>
+          <span class="amt" id="selfAmt"></span>
+        </div>
+      </div>
+      <div class="row me">
+        <div class="row-top">
+          <h3>Vous me confiez la location<span id="meDetail"></span></h3>
+          <span class="amt" id="meAmt"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="gauge-wrap" aria-hidden="true">
+      <div class="gauge-head"><span>Loyer perdu en relouant seul</span><span id="gDays"></span></div>
+      <div class="gauge">
+        <i class="g-loss" id="gLoss"></i>
+        <i class="g-gain" id="gGain"><b id="gGainTxt"></b></i>
+        <span class="g-mark" id="gMark"><em id="gMarkTxt"></em></span>
+      </div>
+      <div class="g-axis"><span>0 jour</span><span>30 jours</span><span>60 jours</span></div>
+      <div class="g-legend"><span><i class="sw sw-fee"></i>Équivalent de mes honoraires</span><span><i class="sw sw-gain"></i>Votre gain avec moi</span></div>
+    </div>
+
+    <div class="verdict" id="verdict" aria-live="polite">
+      <span class="big" id="vBig"></span>
+      <span class="sub" id="vSub"></span>
+    </div>
+    <p class="note">Calcul sur une base de 30 jours par mois. Il ne compte pas le temps que vous passez sur l'annonce, les appels et les visites.</p>
+  </div>
+</section>
+
+<section class="wrap sec split" aria-labelledby="t-tarifs">
+  <div>
+    <h2 id="t-tarifs">Des honoraires fixes, selon le loyer.</h2>
+    <p class="lead">Un montant connu d'avance pour la mise en location. Rien à payer pour le locataire.</p>
+  </div>
+  <div class="tiers" id="tiers">
+    <div class="tier" data-tier="0"><span class="rg">Loyer jusqu'à 1&nbsp;200&nbsp;€<span class="tag">votre cas</span></span><span class="fee">400&nbsp;€</span></div>
+    <div class="tier" data-tier="1"><span class="rg">De 1&nbsp;200 à 2&nbsp;000&nbsp;€<span class="tag">votre cas</span></span><span class="fee">600&nbsp;€</span></div>
+    <div class="tier" data-tier="2"><span class="rg">Au-delà de 2&nbsp;000&nbsp;€<span class="tag">votre cas</span></span><span class="fee">1&nbsp;000&nbsp;€</span></div>
+    <div class="tier" aria-hidden="true" style="border-radius:0"><span class="rg">Pour le locataire</span><span class="fee" style="color:var(--accent)">0&nbsp;€</span></div>
+  </div>
+</section>
+
+<section class="wrap sec" aria-labelledby="t-svc" style="padding-top:0">
+  <p class="quote" id="t-svc">Comme si c'était mon appartement. <em>Ce n'est pas un slogan.</em></p>
+  <p class="lead" style="margin-top:14px;color:var(--muted);max-width:34rem">Je travaille seul. Chaque contact avec les locataires, c'est moi qui le gère, du premier appel à la remise des clés.</p>
+  <ul class="svc" style="margin-top:32px">
+    <li><h3>Les clés, et je m'occupe de tout</h3><p>Je passe l'annonce, je fais les visites et je sélectionne les dossiers. Fini le téléphone qui sonne toutes les trois minutes et les visites le soir après le travail.</p></li>
+    <li><h3>Joignable 24&nbsp;h/24, 7&nbsp;j/7</h3><p>Un seul interlocuteur pour la moindre question, sans standard ni service qui se renvoie le dossier.</p></li>
+    <li><h3>Le bon loyer, pas un loyer au rabais</h3><p>Je ne baisse pas le prix pour louer vite. Je défends le loyer le plus élevé que permettent le marché et l'encadrement des loyers.</p></li>
+    <li><h3>Aucun jour de carence</h3><p>Je relance la recherche dès le préavis et je loue à la date la plus tôt possible. Les clés passent de l'ancien au nouveau locataire le jour du départ.</p></li>
+    <li><h3>Vous choisissez, ou je choisis</h3><p>Je vous fais un point sur les meilleurs dossiers et vous décidez. Ou je m'occupe de tout, de A à Z.</p></li>
+    <li><h3>0&nbsp;€ pour le locataire</h3><p>Sans frais d'agence, plus de candidats se présentent. J'ai un vrai choix pour retenir le meilleur dossier.</p></li>
+    <li><h3>Vous gardez la gestion</h3><p>Contrairement à un mandat de gestion classique, je ne prends que la mise en location. Le reste, vous continuez à le gérer.</p></li>
+    <li><h3>Votre bien protégé</h3><p>Appartement maintenu en bon état et dépôt de garantie défendu en votre faveur.</p></li>
+  </ul>
+</section>
+
+<footer class="wrap closing">
+  <h2>Votre appartement se libère bientôt&nbsp;?</h2>
+  <p>Dites-moi où il se trouve et à quelle date le locataire part. Je m'occupe du reste.</p>
+  <p class="fine">Honoraires de mise en location&nbsp;: 400&nbsp;€ jusqu'à 1&nbsp;200&nbsp;€ de loyer, 600&nbsp;€ de 1&nbsp;200 à 2&nbsp;000&nbsp;€, 1&nbsp;000&nbsp;€ au-delà. Aucun frais pour le locataire.</p>
+</footer>
+
+</main>
+<script>
+(function(){
+  var $ = function(id){return document.getElementById(id);};
+  var eur = new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR",maximumFractionDigits:0});
+  var state = {rent:1200, days:24};
+
+  function tierOf(r){ return r <= 1200 ? 0 : r <= 2000 ? 1 : 2; }
+  var FEES = [400, 600, 1000];
+
+  /* petite animation des montants */
+  var shown = {};
+  function tween(id, to, fmt){
+    var el = $(id), from = shown[id] == null ? to : shown[id];
+    shown[id] = to;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(reduce || from === to){ el.textContent = fmt(to); return; }
+    var t0 = performance.now(), d = 260;
+    (function step(now){
+      var k = Math.min((now-t0)/d,1), e = 1-Math.pow(1-k,3);
+      el.textContent = fmt(Math.round(from+(to-from)*e));
+      if(k<1 && shown[id]===to) requestAnimationFrame(step);
+    })(t0);
+  }
+  function neg(v){ return v === 0 ? eur.format(0) : "−" + eur.format(v); }
+
+  function update(){
+    var r = state.rent, d = state.days;
+    var daily = r/30, loss = Math.round(daily*d);
+    var t = tierOf(r), fee = FEES[t], diff = loss - fee;
+    var be = Math.ceil(fee/daily);
+
+    $("rentV").textContent = eur.format(r);
+    $("daysV").textContent = d + (d > 1 ? " jours" : " jour");
+    $("selfDetail").textContent = d + (d > 1 ? " jours" : " jour") + " sans loyer, à " + eur.format(Math.round(daily)) + " par jour";
+    $("meDetail").textContent = "0 jour sans loyer, honoraires de " + eur.format(fee);
+    tween("selfAmt", loss, neg);
+    tween("meAmt", fee, neg);
+    var MAXD = 60, pc = function(x){ return Math.min(Math.max(x,0), MAXD)/MAXD*100; };
+    $("gDays").textContent = eur.format(loss) + " en " + d + (d > 1 ? " jours" : " jour");
+    $("gLoss").style.width = pc(d) + "%";
+    var gl = pc(fee/daily), gw = Math.max(0, pc(d) - gl);
+    $("gGain").style.left = gl + "%";
+    $("gGain").style.width = gw + "%";
+    $("gGainTxt").textContent = diff > 0 ? "+" + eur.format(diff) : "";
+    $("gGainTxt").style.visibility = gw > 16 ? "visible" : "hidden";
+    $("gMark").style.left = gl + "%";
+    var mt = $("gMarkTxt");
+    mt.textContent = "Mes honoraires : " + eur.format(fee);
+    mt.style.transform = gl < 25 ? "translateX(-14%)" : gl > 75 ? "translateX(-86%)" : "translateX(-50%)";
+    $("daysReset").disabled = d === 24;
+
+    var v = $("verdict");
+    if(diff > 0){
+      v.classList.remove("neg");
+      $("vBig").textContent = "Vous gagnez " + eur.format(diff) + ", même en payant mes " + eur.format(fee) + " d'honoraires";
+      $("vSub").textContent = "Et vous n'avez ni annonce à passer, ni appels à gérer, ni visites à faire. Mon forfait est remboursé dès " + be + " jours de vacance évités.";
+    } else if(diff === 0){
+      v.classList.remove("neg");
+      $("vBig").textContent = "Même montant, zéro effort";
+      $("vSub").textContent = "Pour le même prix, vous n'avez ni annonce à passer, ni appels, ni visites le soir.";
+    } else {
+      v.classList.add("neg");
+      $("vBig").textContent = "Dans ce cas, vous êtes très fort.";
+      $("vSub").textContent = "Vous n'avez pas besoin de moi pour gagner de l'argent : ici, louer seul vous coûte " + eur.format(-diff) + " de moins. Mais peut-être pour gagner du temps, et ne plus gérer les appels, les visites, les rendez-vous annulés à la dernière minute et les candidats qui ne se présentent même pas.";
+    }
+
+    document.querySelectorAll(".tier[data-tier]").forEach(function(el){
+      el.setAttribute("aria-current", +el.getAttribute("data-tier") === t ? "true" : "false");
+    });
+  }
+
+  $("rentR").addEventListener("input", function(e){
+    state.rent = +e.target.value; $("rentN").value = state.rent; update();
+  });
+  $("rentN").addEventListener("input", function(e){
+    var v = Math.round(+e.target.value);
+    if(!v || v < 100) return;
+    state.rent = Math.min(v, 20000);
+    $("rentR").value = Math.max(500, Math.min(4000, state.rent));
+    update();
+  });
+  $("days").addEventListener("input", function(e){ state.days = +e.target.value; update(); });
+  $("daysReset").addEventListener("click", function(){ state.days = 24; $("days").value = 24; update(); });
+  update();
+})();
+</script>
+</body>
+</html>
